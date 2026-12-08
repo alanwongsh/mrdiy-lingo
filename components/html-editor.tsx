@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
 } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -352,11 +353,13 @@ export const HtmlEditor = forwardRef<
   ref
 ) {
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const highlightRef = useRef(highlight);
-  highlightRef.current = highlight;
   const occurrenceRef = useRef(highlightOccurrence);
-  occurrenceRef.current = highlightOccurrence;
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+    highlightRef.current = highlight;
+    occurrenceRef.current = highlightOccurrence;
+  });
 
   const lastEmittedRef = useRef(normalizeEditorHtml(value || ""));
   // Seed as already-applied so the first effect does not setContent and steal focus.
@@ -391,6 +394,8 @@ export const HtmlEditor = forwardRef<
         placeholder: placeholder ?? "Write…",
       }),
       RepairPastedHtml,
+      // The getters run inside editor plugins, never during render.
+      // eslint-disable-next-line react-hooks/refs
       QualityLocate.configure({
         getPhrase: () => highlightRef.current,
         getOccurrence: () => occurrenceRef.current,

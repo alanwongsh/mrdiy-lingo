@@ -37,7 +37,7 @@ export async function previewStringImport(input: {
 }> {
   await requireAppCapability(input.applicationId, "content.import");
   const buffer = Buffer.from(input.base64, "base64");
-  const rows = parseStringTranslationFile(
+  const rows = await parseStringTranslationFile(
     buffer.buffer.slice(
       buffer.byteOffset,
       buffer.byteOffset + buffer.byteLength
@@ -247,7 +247,7 @@ export async function previewArticleImport(input: {
 }> {
   const grant = await requireAppCapability(input.applicationId, "content.import");
   const buffer = Buffer.from(input.base64, "base64");
-  const rows = parseArticleTranslationFile(
+  const rows = await parseArticleTranslationFile(
     buffer.buffer.slice(
       buffer.byteOffset,
       buffer.byteOffset + buffer.byteLength
@@ -307,7 +307,7 @@ export async function confirmArticleImport(input: {
   const preview = await previewArticleImport(input);
   const translateLanguages = input.translateLanguages ?? [];
   let imported = 0;
-  let updated = 0;
+  const updated = 0;
   let unchanged = 0;
   let errors = 0;
   const skipped: SkippedImportRow[] = [];

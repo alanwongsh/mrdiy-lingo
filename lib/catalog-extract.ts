@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
-import * as XLSX from "xlsx";
+import JSZip from "jszip";
+import { readWorkbookRows, XLS_UNSUPPORTED } from "@/lib/excel";
 import { writeServiceLog } from "@/lib/service-log";
 import { qualityConfig } from "@/lib/translation-quality/config";
 
@@ -37,13 +38,16 @@ function tidy(text: string): string {
 }
 
 /** A .docx file is a zip; the words live in word/document.xml. */
-function readDocx(buffer: Buffer): string {
-  const archive = XLSX.CFB.read(buffer, { type: "buffer" });
-  const index = (archive.FullPaths as string[]).findIndex((p) => p.endsWith("word/document.xml"));
-  if (index < 0) throw new Error("This Word file has no document text.");
-  const content = archive.FileIndex[index]?.content;
-  if (!content) throw new Error("This Word file has no document text.");
-  const xml = Buffer.from(content as Uint8Array).toString("utf8");
+async function readDocx(buffer: Buffer): Promise<string> {
+  let archive: JSZip;
+  try {
+    archive = await JSZip.loadAsync(buffer);
+  } catch {
+    throw new Error("Could not read this Word file. Save it as .docx and try again.");
+  }
+  const entry = archive.file(/(^|\/)word\/document\.xml$/)[0];
+  if (!entry) throw new Error("This Word file has no document text.");
+  const xml = await entry.async("string");
   return decodeXml(
     xml
       .replace(/<w:tab\/>/g, "\t")
@@ -54,17 +58,12 @@ function readDocx(buffer: Buffer): string {
 }
 
 /** Every non-empty row, cells separated by tabs. Sheet names head each sheet when there are several. */
-function readWorkbook(buffer: Buffer): string {
-  const workbook = XLSX.read(buffer, { type: "buffer" });
-  const several = workbook.SheetNames.length > 1;
-  return workbook.SheetNames.map((name) => {
-    const rows = XLSX.utils.sheet_to_json<(string | number | null)[]>(workbook.Sheets[name], {
-      header: 1,
-      defval: "",
-      blankrows: false,
-    });
+async function readWorkbook(buffer: Buffer): Promise<string> {
+  const sheets = await readWorkbookRows(buffer);
+  const several = sheets.length > 1;
+  return sheets.map(({ name, rows }) => {
     const lines = rows
-      .map((row) => row.map((cell) => String(cell ?? "").trim()).join("\t").replace(/\t+$/, ""))
+      .map((row) => row.map((cell) => cell.trim()).join("\t").replace(/\t+$/, ""))
       .filter((line) => line.trim());
     return several && lines.length ? [`${name}`, ...lines].join("\n") : lines.join("\n");
   })
@@ -130,18 +129,21 @@ export async function extractFileText(
   if (mime.startsWith("text/") || /\.(txt|csv|md)$/.test(lower)) {
     return { text: tidy(buffer.toString("utf8")), method: "plain" };
   }
-  if (/\.(xlsx|xls)$/.test(lower) || /spreadsheet|ms-excel/.test(mime)) {
-    return { text: tidy(readWorkbook(buffer)), method: "excel" };
+  if (lower.endsWith(".xls") || mime === "application/vnd.ms-excel") {
+    throw new Error(XLS_UNSUPPORTED);
+  }
+  if (lower.endsWith(".xlsx") || /spreadsheet/.test(mime)) {
+    return { text: tidy(await readWorkbook(buffer)), method: "excel" };
   }
   if (
     mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
     lower.endsWith(".docx")
   ) {
-    return { text: tidy(readDocx(buffer)), method: "docx" };
+    return { text: tidy(await readDocx(buffer)), method: "docx" };
   }
   if (mime.startsWith("image/") || mime === "application/pdf" || lower.endsWith(".pdf")) {
     const type = mime || "application/pdf";
     return { text: tidy(await readWithGemini(buffer, type, name)), method: "gemini" };
   }
-  throw new Error("Upload an image, PDF, Excel, Word (.docx), or text file, or type the text instead.");
+  throw new Error("Upload an image, PDF, Excel (.xlsx), Word (.docx), or text file, or type the text instead.");
 }

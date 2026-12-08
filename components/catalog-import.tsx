@@ -85,7 +85,7 @@ export function CatalogImport({
           <input
             id="import-file"
             type="file"
-            accept=".csv,.xlsx,.xls"
+            accept=".csv,.xlsx"
             className="block text-sm"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />

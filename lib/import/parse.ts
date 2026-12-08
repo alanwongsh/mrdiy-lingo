@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
+import { readWorkbookRows, XLS_UNSUPPORTED } from "@/lib/excel";
 import {
   DEFAULT_CONTENT_TYPE_CODE,
   normalizeContentTypeCode,
@@ -37,7 +37,7 @@ export type ArticleImportPreviewItem = ArticleImportRow & {
   existingContentId?: string;
 };
 
-export function parseSpreadsheet(buffer: ArrayBuffer, filename: string): string[][] {
+export async function parseSpreadsheet(buffer: ArrayBuffer, filename: string): Promise<string[][]> {
   const lower = filename.toLowerCase();
   if (lower.endsWith(".csv")) {
     const text = new TextDecoder("utf-8").decode(buffer);
@@ -52,22 +52,17 @@ export function parseSpreadsheet(buffer: ArrayBuffer, filename: string): string[
     );
   }
 
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheetName = workbook.SheetNames[0];
-  if (!sheetName) throw new Error("Workbook has no sheets");
-  const sheet = workbook.Sheets[sheetName];
-  const rows = XLSX.utils.sheet_to_json<(string | number | null)[]>(sheet, {
-    header: 1,
-    defval: "",
-  });
-  return rows.map((row) => row.map((cell) => String(cell ?? "").trim()));
+  if (lower.endsWith(".xls")) throw new Error(XLS_UNSUPPORTED);
+  const [sheet] = await readWorkbookRows(buffer);
+  if (!sheet) throw new Error("Workbook has no sheets");
+  return sheet.rows.map((row) => row.map((cell) => cell.trim()));
 }
 
-export function parseStringTranslationFile(
+export async function parseStringTranslationFile(
   buffer: ArrayBuffer,
   filename: string
-): StringImportRow[] {
-  const rows = parseSpreadsheet(buffer, filename);
+): Promise<StringImportRow[]> {
+  const rows = await parseSpreadsheet(buffer, filename);
   if (rows.length < 2) throw new Error("File must include a header and at least one row");
 
   const header = rows[0].map((h) => h.trim().toLowerCase());
@@ -111,11 +106,11 @@ export function parseStringTranslationFile(
  * Press CSV/XLSX format (flat):
  * title,source_language,content_type,status,summary,body,seo_title,seo_description,ms_title,ms_summary,ms_body,...
  */
-export function parseArticleTranslationFile(
+export async function parseArticleTranslationFile(
   buffer: ArrayBuffer,
   filename: string
-): ArticleImportRow[] {
-  const rows = parseSpreadsheet(buffer, filename);
+): Promise<ArticleImportRow[]> {
+  const rows = await parseSpreadsheet(buffer, filename);
   if (rows.length < 2) throw new Error("File must include a header and at least one row");
 
   const headerRaw = rows[0].map((h) => h.trim());

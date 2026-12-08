@@ -35,9 +35,11 @@ export function ArticleComments({
   const [languageCode, setLanguageCode] = useState(activeLanguage);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const [seenActiveLanguage, setSeenActiveLanguage] = useState(activeLanguage);
+  if (seenActiveLanguage !== activeLanguage) {
+    setSeenActiveLanguage(activeLanguage);
     setLanguageCode(activeLanguage);
-  }, [activeLanguage]);
+  }
 
   useEffect(() => {
     if (!open) return;

@@ -1734,7 +1734,7 @@ export async function exportArticlesFile(input: {
     };
   }
 
-  const { base64 } = buildArticleWorkbook(ordered);
+  const { base64 } = await buildArticleWorkbook(ordered);
   const day = new Date().toISOString().slice(0, 10);
   return { filename: `press-articles-${day}.xlsx`, base64, notice };
 }

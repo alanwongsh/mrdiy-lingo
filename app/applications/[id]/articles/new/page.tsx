@@ -2,7 +2,7 @@
 
 import { errorMessage } from "@/lib/errors";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { getApplication } from "@/lib/actions/applications";
 import { listContentTypes } from "@/lib/actions/content-types";
 import { listLanguages } from "@/lib/actions/languages";
@@ -100,7 +100,9 @@ export default function NewArticlePage() {
   const targetBodyRef = useRef<HtmlEditorHandle>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const heldRef = useRef(held);
-  heldRef.current = held;
+  useLayoutEffect(() => {
+    heldRef.current = held;
+  });
   const titleRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLTextAreaElement>(null);
 
@@ -139,13 +141,18 @@ export default function NewArticlePage() {
     [languages, sourceLanguage]
   );
 
-  useEffect(() => {
+  // Keep dependent state in step during render, not in effects.
+  const [seenSourceLanguage, setSeenSourceLanguage] = useState(sourceLanguage);
+  if (seenSourceLanguage !== sourceLanguage) {
+    setSeenSourceLanguage(sourceLanguage);
     setTargetLanguages((prev) =>
       prev.filter((code) => languageKey(code) !== languageKey(sourceLanguage))
     );
-  }, [sourceLanguage]);
+  }
 
-  useEffect(() => {
+  const [seenTargetLanguages, setSeenTargetLanguages] = useState(targetLanguages);
+  if (seenTargetLanguages !== targetLanguages) {
+    setSeenTargetLanguages(targetLanguages);
     setEditingCode((current) => {
       if (
         current &&
@@ -155,13 +162,15 @@ export default function NewArticlePage() {
       }
       return targetLanguages[0] ?? "";
     });
-  }, [targetLanguages]);
+  }
 
-  useEffect(() => {
+  const [seenEditingCode, setSeenEditingCode] = useState(editingCode);
+  if (seenEditingCode !== editingCode) {
+    setSeenEditingCode(editingCode);
     setAcceptedActionIds([]);
     setIgnoredActionIds([]);
     setScorePreview(null);
-  }, [editingCode]);
+  }
 
   const source = useMemo<SourceContentFields>(
     () => ({
@@ -294,7 +303,9 @@ export default function NewArticlePage() {
   }
 
   const scorePreviewRef = useRef(scorePreview);
-  scorePreviewRef.current = scorePreview;
+  useLayoutEffect(() => {
+    scorePreviewRef.current = scorePreview;
+  });
 
   useEffect(() => {
     if (!scrollRequest) return;

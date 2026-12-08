@@ -133,6 +133,8 @@ export function CatalogItemEditor({
   useEffect(() => {
     try {
       const stored = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      // Read after mount so the server render and hydration agree.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (stored === "split" || stored === "all") setLayout(stored);
     } catch {
       // Storage can be blocked; the default layout still works.
@@ -826,7 +828,7 @@ function AllLanguagesView({
   );
 }
 
-const ACCEPT = "image/*,.pdf,.xlsx,.xls,.csv,.txt,.docx";
+const ACCEPT = "image/*,.pdf,.xlsx,.csv,.txt,.docx";
 
 type UploadResult = { extracted: number; readError: string | null };
 

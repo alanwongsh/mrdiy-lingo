@@ -40,7 +40,7 @@ export async function POST(
     if (!(file instanceof File) || file.size === 0) throw new Error("Choose a CSV or Excel file.");
     const defaultSource = String(form.get("sourceLanguage") ?? "en").trim() || "en";
 
-    const rows = parseSpreadsheet(await file.arrayBuffer(), file.name);
+    const rows = await parseSpreadsheet(await file.arrayBuffer(), file.name);
     if (rows.length < 2) throw new Error("The file needs a header row and at least one item.");
     if (rows.length - 1 > MAX_ROWS) throw new Error(`Import up to ${MAX_ROWS} items at a time.`);
 

@@ -375,7 +375,14 @@ export function ArticleEditor({
     });
   }
 
-  useEffect(() => {
+  // Re-seed from the saved article during render when it (or its inputs) change.
+  const [seenArticle, setSeenArticle] = useState({ article, languages, publishTargets });
+  if (
+    seenArticle.article !== article ||
+    seenArticle.languages !== languages ||
+    seenArticle.publishTargets !== publishTargets
+  ) {
+    setSeenArticle({ article, languages, publishTargets });
     setStatus(article.status);
     setContentType(article.content_type);
     setTone(article.tone ?? "");
@@ -396,9 +403,11 @@ export function ArticleEditor({
       if (match) return match;
       return resolved[0] ?? "";
     });
-  }, [article, languages, publishTargets]);
+  }
 
-  useEffect(() => {
+  const [seenSource, setSeenSource] = useState({ sourceLanguage, allTargets });
+  if (seenSource.sourceLanguage !== sourceLanguage || seenSource.allTargets !== allTargets) {
+    setSeenSource({ sourceLanguage, allTargets });
     setTargetLanguages((prev) => {
       const next = prev.filter((code) => languageKey(code) !== languageKey(sourceLanguage));
       return next.length === prev.length ? prev : next;
@@ -407,7 +416,7 @@ export function ArticleEditor({
       if (languageKey(current) !== languageKey(sourceLanguage)) return current;
       return allTargets[0]?.code ?? "";
     });
-  }, [sourceLanguage, allTargets]);
+  }
 
   const translationToken = `${editingCode}:${targetTranslation?.id ?? ""}:${targetTranslation?.updated_at ?? ""}`;
   const translationTokenRef = useRef<string | null>(null);

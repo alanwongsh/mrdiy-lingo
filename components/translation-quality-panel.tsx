@@ -2,7 +2,7 @@
 
 import { errorMessage } from "@/lib/errors";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import {
   analyzeTranslationQuality,
   getTranslationQualityRun,
@@ -349,7 +349,9 @@ export function TranslationQualityPanel({
   } | null>(null);
   const draftKey = `${draft.title}\n${draft.summary}\n${draft.body}`;
   const draftKeyRef = useRef(draftKey);
-  draftKeyRef.current = draftKey;
+  useLayoutEffect(() => {
+    draftKeyRef.current = draftKey;
+  });
   const pinnedPreview = useRef(false);
   const accepted = new Set(acceptedActionIds);
   const ignored = new Set(ignoredActionIds);

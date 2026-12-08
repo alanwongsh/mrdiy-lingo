@@ -139,7 +139,7 @@ Primary keys are time-ordered UUID v7 (`uuidv7()`), so new rows append in index 
 | Tailwind CSS | ^4 | Styling |
 | TipTap | ^3.31.4 | Article HTML body editor |
 | PapaParse | ^5.7.0 | Read CSV on import |
-| SheetJS (`xlsx`) | ^0.18.5 | Read Excel on import, write Excel on article export |
+| ExcelJS (`exceljs`) | ^4.4.0 | Read Excel (.xlsx) on import, write Excel on article export |
 | Nodemailer | ^10.0.16 | Send review emails over SMTP |
 
 ### 3.4 Authentication and security

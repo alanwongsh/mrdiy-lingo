@@ -10,7 +10,7 @@ Centralized multilingual content hub for MR.DIY internal apps (Next.js App Route
 - React 19, Tailwind 4, TypeScript
 - Supabase (`@supabase/ssr` + `@supabase/supabase-js`)
 - TipTap 3 for article HTML body
-- PapaParse / SheetJS for CSV/XLSX import
+- PapaParse / ExcelJS for CSV/XLSX import
 
 Sign-in comes from Joget (an embed token). Lingo stores a user row for access and traces. It does not own passwords.
 

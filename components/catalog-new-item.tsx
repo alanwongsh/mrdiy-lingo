@@ -11,7 +11,7 @@ import { FilterMultiSelect, FilterSelect } from "@/components/filter-select";
 import { LabelChipInput } from "@/components/label-chip-input";
 import { Button, Card, Field, inputClass, textareaClass } from "@/components/ui";
 
-const ACCEPT = "image/*,.pdf,.xlsx,.xls,.csv,.txt,.docx";
+const ACCEPT = "image/*,.pdf,.xlsx,.csv,.txt,.docx";
 
 type Entry = {
   key: string;

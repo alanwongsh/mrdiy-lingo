@@ -1,7 +1,7 @@
 "use client";
 
 import { errorMessage } from "@/lib/errors";
-import { Fragment, useEffect, useId, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveReviewedContentTranslation } from "@/lib/actions/quality";
 import { applyQualityAction, qualityActionStillOpen } from "@/lib/translation-quality/apply-action";
@@ -794,13 +794,17 @@ export function ArticleView({
   const [visibleCodes, setVisibleCodes] = useState(options);
   const optionKey = options.join("\0");
 
-  useEffect(() => {
+  const [seenOptionKey, setSeenOptionKey] = useState(optionKey);
+  if (seenOptionKey !== optionKey) {
+    setSeenOptionKey(optionKey);
     setVisibleCodes(optionKey ? optionKey.split("\0") : []);
-  }, [optionKey]);
+  }
 
   useEffect(() => {
     const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
     const next = saved === "single" ? "source" : saved;
+    // Read after mount so the server render and hydration agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isLayout(next)) setLayout(next);
   }, []);
 
@@ -863,7 +867,9 @@ export function ArticleView({
   const [draftKey, setDraftKey] = useState(savedKey);
   const [reviewDraft, setReviewDraft] = useState<SourceContentFields>(savedFields);
   const reviewDraftRef = useRef(reviewDraft);
-  reviewDraftRef.current = reviewDraft;
+  useLayoutEffect(() => {
+    reviewDraftRef.current = reviewDraft;
+  });
   const [acceptedActionIds, setAcceptedActionIds] = useState<string[]>([]);
   const [ignoredActionIds, setIgnoredActionIds] = useState<string[]>([]);
   const [localHandledIds, setLocalHandledIds] = useState<string[]>([]);

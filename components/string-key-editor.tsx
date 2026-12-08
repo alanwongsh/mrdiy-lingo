@@ -1,7 +1,7 @@
 "use client";
 
 import { errorMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   autoTranslateKeyLanguages,
@@ -84,12 +84,16 @@ export function StringKeyEditor({
     [targets, translationKey.translations]
   );
 
-  useEffect(() => {
+  // Null on the first render, so the draft is seeded then too.
+  const [seenTarget, setSeenTarget] = useState<readonly unknown[] | null>(null);
+  const target = [targetLang, targetTranslation?.current_text, targetTranslation?.id];
+  if (!seenTarget || target.some((value, i) => value !== seenTarget[i])) {
+    setSeenTarget(target);
     setDraft(targetTranslation?.current_text ?? "");
     setShowHistory(false);
     setVersions([]);
     setHistoryError("");
-  }, [targetLang, targetTranslation?.current_text, targetTranslation?.id]);
+  }
 
   function loadHistory() {
     setShowHistory(true);

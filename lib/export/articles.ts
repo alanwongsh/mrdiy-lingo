@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import type { SourceContentFields } from "@/lib/types";
 
 // Same order as the import sample, so an exported file can be imported again.
@@ -52,10 +52,10 @@ function languageColumns(articles: ArticleExportRow[]): string[] {
   return [...codes].sort((a, b) => a.localeCompare(b));
 }
 
-export function buildArticleWorkbook(articles: ArticleExportRow[]): {
+export async function buildArticleWorkbook(articles: ArticleExportRow[]): Promise<{
   base64: string;
   columns: string[];
-} {
+}> {
   const langs = languageColumns(articles);
   const columns = [
     ...SOURCE_COLUMNS,
@@ -92,9 +92,10 @@ export function buildArticleWorkbook(articles: ArticleExportRow[]): {
     return record;
   });
 
-  const sheet = XLSX.utils.json_to_sheet(rows, { header: columns });
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, "Articles");
-  const base64 = XLSX.write(book, { type: "base64", bookType: "xlsx" }) as string;
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Articles");
+  sheet.addRow(columns);
+  for (const row of rows) sheet.addRow(columns.map((column) => row[column] ?? ""));
+  const base64 = Buffer.from(await book.xlsx.writeBuffer()).toString("base64");
   return { base64, columns };
 }

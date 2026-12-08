@@ -377,7 +377,7 @@ export function ImportWizard({
               Choose file
               <input
                 type="file"
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 className="sr-only"
                 onChange={(e) => {
                   setFile(e.target.files?.[0] ?? null);
@@ -394,7 +394,7 @@ export function ImportWizard({
             </span>
           </div>
           <p className="mt-1.5 text-xs text-[var(--hub-muted)]">
-            Accepts .csv, .xlsx, or .xls
+            Accepts .csv or .xlsx
           </p>
         </Field>
 
