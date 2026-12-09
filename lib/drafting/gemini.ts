@@ -22,7 +22,6 @@ const DRAFT_SCHEMA = {
 export type DraftRequest = {
   prompt: string;
   language: string;
-  contentType: string;
   /** Country name, or empty when none was chosen. */
   market: string;
   boilerplate: BoilerplatePhrase[];
@@ -49,7 +48,7 @@ function boilerplateLines(phrases: BoilerplatePhrase[], language: string) {
 
 function promptFor(input: DraftRequest) {
   return [
-    `Write a first draft of a ${input.contentType} for MR.DIY.`,
+    "Write a first draft of an article for MR.DIY.",
     input.market
       ? `Write it in ${input.language}, for readers in ${input.market}.`
       : `Write it in ${input.language}.`,

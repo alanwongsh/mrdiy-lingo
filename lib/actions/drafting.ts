@@ -1,7 +1,6 @@
 "use server";
 
 import { requireAppCapability, requireChosenMarket } from "@/lib/auth/access";
-import { listContentTypes } from "@/lib/actions/content-types";
 import { listLanguages } from "@/lib/actions/languages";
 import { draftArticle } from "@/lib/drafting/gemini";
 import { UserFacingError } from "@/lib/errors";
@@ -18,6 +17,7 @@ const PROMPT_LIMIT = 4000;
 export async function generateArticleDraft(input: {
   applicationId: string;
   prompt: string;
+  /** Only picks the default tone when none is chosen; it is not part of the prompt. */
   contentType: string;
   sourceLanguage: string;
   /** Optional. Empty drafts without a target country. */
@@ -35,8 +35,7 @@ export async function generateArticleDraft(input: {
     throw new UserFacingError(`Keep the brief under ${PROMPT_LIMIT} characters.`);
   }
 
-  const [types, languages, boilerplate, tone] = await Promise.all([
-    listContentTypes(input.applicationId),
+  const [languages, boilerplate, tone] = await Promise.all([
     listLanguages(),
     // Drafting still works without the standard passages.
     listActiveBoilerplate(input.applicationId).catch(() => []),
@@ -47,7 +46,6 @@ export async function generateArticleDraft(input: {
       tone: normalizeToneCode(input.tone ?? "") || null,
     }).catch(() => null),
   ]);
-  const contentType = types.find((type) => type.code === input.contentType)?.name ?? "article";
   const language =
     languages.find((item) => languageKey(item.code) === languageKey(input.sourceLanguage))?.name ??
     input.sourceLanguage;
@@ -56,7 +54,6 @@ export async function generateArticleDraft(input: {
     return await draftArticle({
       prompt,
       language,
-      contentType,
       market: market ? marketName(market) : "",
       boilerplate,
       toneLines: toneDraftingLines(tone, input.sourceLanguage, language),

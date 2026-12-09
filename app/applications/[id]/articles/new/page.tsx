@@ -482,10 +482,8 @@ export default function NewArticlePage() {
               />
             </Field>
             <p className="text-xs text-[var(--hub-muted)]">
-              Also uses the content type
-              {selectedType ? <> ({selectedType.name})</> : null}
-              {marketLabel ? <> and market ({marketLabel})</> : null} set below. AI can get facts
-              wrong. Check every name, date, price, and promotion, and fill any [placeholders],
+              {marketLabel ? <>Written for readers in {marketLabel}, from Market below. </> : null}
+              AI can get facts wrong. Check every name, date, price, and promotion, and fill any [placeholders],
               before you submit for review.
             </p>
             {draftTried && !aiPrompt.trim() ? (
