@@ -20,13 +20,15 @@ export async function generateArticleDraft(input: {
   prompt: string;
   contentType: string;
   sourceLanguage: string;
-  market: string;
+  /** Optional. Empty drafts without a target country. */
+  market?: string;
   /** Tone chosen in the form. Empty or null uses the content type's default. */
   tone?: string | null;
 }): Promise<SourceContentFields> {
   await requireAppCapability(input.applicationId, "edit");
   const grant = await requireAppCapability(input.applicationId, "content.generate");
-  const market = requireChosenMarket(grant.access, input.market);
+  // Market is optional for a draft; when chosen it must still be one of the person's.
+  const market = input.market?.trim() ? requireChosenMarket(grant.access, input.market) : "";
   const prompt = input.prompt.trim();
   if (!prompt) throw new UserFacingError("Describe the article you want drafted.");
   if (prompt.length > PROMPT_LIMIT) {
@@ -55,7 +57,7 @@ export async function generateArticleDraft(input: {
       prompt,
       language,
       contentType,
-      market: marketName(market),
+      market: market ? marketName(market) : "",
       boilerplate,
       toneLines: toneDraftingLines(tone, input.sourceLanguage, language),
     });

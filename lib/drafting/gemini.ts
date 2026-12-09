@@ -23,6 +23,7 @@ export type DraftRequest = {
   prompt: string;
   language: string;
   contentType: string;
+  /** Country name, or empty when none was chosen. */
   market: string;
   boilerplate: BoilerplatePhrase[];
   /** Tone prompt lines, already built for the draft's language. Empty for no tone. */
@@ -49,7 +50,9 @@ function boilerplateLines(phrases: BoilerplatePhrase[], language: string) {
 function promptFor(input: DraftRequest) {
   return [
     `Write a first draft of a ${input.contentType} for MR.DIY.`,
-    `Write it in ${input.language}, for readers in ${input.market}.`,
+    input.market
+      ? `Write it in ${input.language}, for readers in ${input.market}.`
+      : `Write it in ${input.language}.`,
     "Keep brand marks such as MR.DIY unchanged.",
     ...(input.toneLines ?? []),
     "Do not invent prices, dates, store addresses, quotes, statistics, or promotions. Where the brief does not give a fact the article needs, write a placeholder in square brackets such as [date] for an editor to fill.",

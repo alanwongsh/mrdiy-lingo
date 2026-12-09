@@ -75,6 +75,9 @@ export default function NewArticlePage() {
   /** The brief behind the draft now in the form, recorded when the article is saved. */
   const [draftedFrom, setDraftedFrom] = useState("");
   const [isDrafting, setIsDrafting] = useState(false);
+  /** Write draft was clicked with something missing; list it until it is filled. */
+  const [draftTried, setDraftTried] = useState(false);
+  const [draftError, setDraftError] = useState("");
   const [sourceEpoch, setSourceEpoch] = useState(0);
   /** Languages approved one by one; saved as approved with the article. */
   const [approvedCodes, setApprovedCodes] = useState<string[]>([]);
@@ -332,15 +335,31 @@ export default function NewArticlePage() {
     return () => cancelAnimationFrame(frame);
   }, [scrollRequest]);
 
+  // Draft with AI holds its own tone and language; the card names the type and market it also uses.
+  const selectedType = contentTypes.find((type) => type.code === contentType);
+  const marketLabel = MARKETS.find((item) => item.code === market)?.name ?? "";
+  const toneField =
+    tones.length > 0 ? (
+      <ToneSelect tones={tones} value={tone} onChange={setTone} contentType={selectedType} />
+    ) : null;
+  const sourceLanguageField = (
+    <Field label="Source language">
+      <FilterSelect
+        fullWidth
+        hideEmptyOption
+        ariaLabel="Source language"
+        value={sourceLanguage}
+        onChange={setSourceLanguage}
+        options={languages.map((l) => ({ value: l.code, label: l.name }))}
+        placeholder="Select source language"
+      />
+    </Field>
+  );
+
   async function draftWithAi() {
-    if (!aiPrompt.trim()) {
-      setError("Describe the article you want drafted.");
-      return;
-    }
-    if (!market) {
-      setError("Choose a market first.");
-      return;
-    }
+    setDraftTried(true);
+    setDraftError("");
+    if (!aiPrompt.trim()) return;
     const current = liveSource();
     if (
       (current.title || current.summary || current.body.replace(/<[^>]+>/g, "").trim()) &&
@@ -348,7 +367,7 @@ export default function NewArticlePage() {
     ) {
       return;
     }
-    setError("");
+    setDraftTried(false);
     setIsDrafting(true);
     try {
       const fields = await generateArticleDraft({
@@ -365,7 +384,7 @@ export default function NewArticlePage() {
       setSourceEpoch((epoch) => epoch + 1);
       setDraftedFrom(aiPrompt.trim());
     } catch (err) {
-      setError(errorMessage(err, "Drafting failed"));
+      setDraftError(errorMessage(err, "Drafting failed"));
     } finally {
       setIsDrafting(false);
     }
@@ -442,13 +461,65 @@ export default function NewArticlePage() {
           save("draft");
         }}
       >
-        <Card className="space-y-4 p-5">
-          <div>
-            <h2 className="font-semibold text-slate-900">Article setup</h2>
-            <p className="mt-0.5 text-sm text-[var(--hub-muted)]">
-              Choose these first. Draft with AI and translation both follow them.
+        {canDraft ? (
+          <Card className="space-y-4 p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-semibold text-slate-900">Draft with AI</h2>
+              {draftedFrom ? <Badge tone="warn">AI draft in the form</Badge> : null}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {toneField}
+              {sourceLanguageField}
+            </div>
+            <Field label="Brief" required>
+              <textarea
+                className={`${textareaClass} ${draftTried && !aiPrompt.trim() ? "ring-2 ring-[var(--hub-accent)]" : ""}`}
+                rows={4}
+                maxLength={4000}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder="What the article is about, key facts, and dates. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
+              />
+            </Field>
+            <p className="text-xs text-[var(--hub-muted)]">
+              Also uses the content type
+              {selectedType ? <> ({selectedType.name})</> : null}
+              {marketLabel ? <> and market ({marketLabel})</> : null} set below. AI can get facts
+              wrong. Check every name, date, price, and promotion, and fill any [placeholders],
+              before you submit for review.
             </p>
-          </div>
+            {draftTried && !aiPrompt.trim() ? (
+              <p className="text-sm font-medium text-[var(--hub-accent)]" role="alert">
+                Add a brief to write a draft.
+              </p>
+            ) : null}
+            {draftError ? (
+              <p className="text-sm text-red-700" role="alert">
+                {draftError}
+              </p>
+            ) : null}
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isDrafting}
+                onClick={draftWithAi}
+              >
+                {isDrafting ? "Drafting…" : draftedFrom ? "Draft again" : "Write draft"}
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
+        <Card className="space-y-4 p-5">
+          <Field label="Title">
+            <input
+              className={inputClass}
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Content type">
               <FilterSelect
@@ -464,25 +535,12 @@ export default function NewArticlePage() {
                 placeholder="Select content type"
               />
             </Field>
-            {tones.length > 0 ? (
-              <ToneSelect
-                tones={tones}
-                value={tone}
-                onChange={setTone}
-                contentType={contentTypes.find((type) => type.code === contentType)}
-              />
-            ) : null}
-            <Field label="Source language">
-              <FilterSelect
-                fullWidth
-                hideEmptyOption
-                ariaLabel="Source language"
-                value={sourceLanguage}
-                onChange={setSourceLanguage}
-                options={languages.map((l) => ({ value: l.code, label: l.name }))}
-                placeholder="Select source language"
-              />
-            </Field>
+            {canDraft ? null : (
+              <>
+                {toneField}
+                {sourceLanguageField}
+              </>
+            )}
             <Field label="Market" required>
               <FilterSelect
                 fullWidth
@@ -512,51 +570,6 @@ export default function NewArticlePage() {
               </Field>
             ) : null}
           </div>
-        </Card>
-
-        {canDraft ? (
-          <Card className="space-y-3 p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-semibold text-slate-900">Draft with AI</h2>
-              {draftedFrom ? <Badge tone="warn">AI draft in the form</Badge> : null}
-            </div>
-            <Field label="Brief">
-              <textarea
-                className={textareaClass}
-                rows={4}
-                maxLength={4000}
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="What the article is about, key facts, and dates. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
-              />
-            </Field>
-            <p className="text-xs text-[var(--hub-muted)]">
-              Uses the content type, tone, source language, and market chosen above. AI can get facts
-              wrong. Check every name, date, price, and promotion, and fill any [placeholders],
-              before you submit for review.
-            </p>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={isDrafting || !aiPrompt.trim()}
-                onClick={draftWithAi}
-              >
-                {isDrafting ? "Drafting…" : draftedFrom ? "Draft again" : "Write draft"}
-              </Button>
-            </div>
-          </Card>
-        ) : null}
-
-        <Card className="space-y-4 p-5">
-          <Field label="Title">
-            <input
-              className={inputClass}
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </Field>
           <Field label="Description">
             <textarea
               className={textareaClass}
