@@ -442,49 +442,13 @@ export default function NewArticlePage() {
           save("draft");
         }}
       >
-        {canDraft ? (
-          <Card className="space-y-3 p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-semibold text-slate-900">Draft with AI</h2>
-              {draftedFrom ? <Badge tone="warn">AI draft in the form</Badge> : null}
-            </div>
-            <Field label="Brief">
-              <textarea
-                className={textareaClass}
-                rows={4}
-                maxLength={4000}
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="What the article is about, key facts, and dates. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
-              />
-            </Field>
-            <p className="text-xs text-[var(--hub-muted)]">
-              Uses the content type, tone, source language, and market chosen below. AI can get facts
-              wrong. Check every name, date, price, and promotion, and fill any [placeholders],
-              before you submit for review.
-            </p>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={isDrafting || !aiPrompt.trim()}
-                onClick={draftWithAi}
-              >
-                {isDrafting ? "Drafting…" : draftedFrom ? "Draft again" : "Write draft"}
-              </Button>
-            </div>
-          </Card>
-        ) : null}
-
         <Card className="space-y-4 p-5">
-          <Field label="Title">
-            <input
-              className={inputClass}
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </Field>
+          <div>
+            <h2 className="font-semibold text-slate-900">Article setup</h2>
+            <p className="mt-0.5 text-sm text-[var(--hub-muted)]">
+              Choose these first. Draft with AI and translation both follow them.
+            </p>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Content type">
               <FilterSelect
@@ -548,6 +512,51 @@ export default function NewArticlePage() {
               </Field>
             ) : null}
           </div>
+        </Card>
+
+        {canDraft ? (
+          <Card className="space-y-3 p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-semibold text-slate-900">Draft with AI</h2>
+              {draftedFrom ? <Badge tone="warn">AI draft in the form</Badge> : null}
+            </div>
+            <Field label="Brief">
+              <textarea
+                className={textareaClass}
+                rows={4}
+                maxLength={4000}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder="What the article is about, key facts, and dates. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
+              />
+            </Field>
+            <p className="text-xs text-[var(--hub-muted)]">
+              Uses the content type, tone, source language, and market chosen above. AI can get facts
+              wrong. Check every name, date, price, and promotion, and fill any [placeholders],
+              before you submit for review.
+            </p>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isDrafting || !aiPrompt.trim()}
+                onClick={draftWithAi}
+              >
+                {isDrafting ? "Drafting…" : draftedFrom ? "Draft again" : "Write draft"}
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
+        <Card className="space-y-4 p-5">
+          <Field label="Title">
+            <input
+              className={inputClass}
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </Field>
           <Field label="Description">
             <textarea
               className={textareaClass}
