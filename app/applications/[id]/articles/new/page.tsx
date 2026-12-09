@@ -357,6 +357,7 @@ export default function NewArticlePage() {
         contentType,
         sourceLanguage,
         market,
+        tone: tone || null,
       });
       setTitle(fields.title);
       setDescription(fields.summary);
@@ -454,11 +455,11 @@ export default function NewArticlePage() {
                 maxLength={4000}
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="What the article is about, key facts, dates, and tone. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
+                placeholder="What the article is about, key facts, and dates. For example: Press release on the new Penang store opening on 1 Dec, 10% off for the first 3 days."
               />
             </Field>
             <p className="text-xs text-[var(--hub-muted)]">
-              Uses the content type, source language, and market chosen below. AI can get facts
+              Uses the content type, tone, source language, and market chosen below. AI can get facts
               wrong. Check every name, date, price, and promotion, and fill any [placeholders],
               before you submit for review.
             </p>

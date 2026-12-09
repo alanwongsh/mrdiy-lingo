@@ -25,6 +25,8 @@ export type DraftRequest = {
   contentType: string;
   market: string;
   boilerplate: BoilerplatePhrase[];
+  /** Tone prompt lines, already built for the draft's language. Empty for no tone. */
+  toneLines?: string[];
 };
 
 function isGemini3(model: string) {
@@ -49,6 +51,7 @@ function promptFor(input: DraftRequest) {
     `Write a first draft of a ${input.contentType} for MR.DIY.`,
     `Write it in ${input.language}, for readers in ${input.market}.`,
     "Keep brand marks such as MR.DIY unchanged.",
+    ...(input.toneLines ?? []),
     "Do not invent prices, dates, store addresses, quotes, statistics, or promotions. Where the brief does not give a fact the article needs, write a placeholder in square brackets such as [date] for an editor to fill.",
     "body is HTML using only <p>, <h2>, <h3>, <ul>, <ol>, <li>, <strong>, <em>, and <a href>. No <html>, <head>, styles, or scripts.",
     "summary is one or two plain sentences. seo_title is plain text under 60 characters. seo_description is plain text under 160 characters.",

@@ -59,6 +59,20 @@ export function toneTranslationLines(
   return lines;
 }
 
+/** Prompt lines for writing a first draft in the article's own language. Empty without a tone. */
+export function toneDraftingLines(
+  tone: TonePrompt | null | undefined,
+  languageCode: string,
+  languageName: string
+): string[] {
+  if (!tone) return [];
+  const note = toneLanguageNote(tone, languageCode) || toneLanguageNote(tone, languageName);
+  const lines = [`Write in the ${tone.name} tone.`];
+  if (tone.instructions.trim()) lines.push(tone.instructions.trim());
+  if (note) lines.push(`For ${languageName}: ${note}`);
+  return lines;
+}
+
 /** Prompt lines for the quality review. Without a tone, tone is compared against the source. */
 export function toneReviewLines(
   tone: TonePrompt | null | undefined,

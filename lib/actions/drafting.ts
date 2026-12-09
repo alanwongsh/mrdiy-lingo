@@ -7,6 +7,8 @@ import { draftArticle } from "@/lib/drafting/gemini";
 import { UserFacingError } from "@/lib/errors";
 import { marketName } from "@/lib/markets";
 import { languageKey } from "@/lib/target-languages";
+import { resolveArticleTone } from "@/lib/tone-store";
+import { normalizeToneCode, toneDraftingLines } from "@/lib/tones";
 import { listActiveBoilerplate } from "@/lib/translation-quality/repository";
 import type { SourceContentFields } from "@/lib/types";
 
@@ -19,6 +21,8 @@ export async function generateArticleDraft(input: {
   contentType: string;
   sourceLanguage: string;
   market: string;
+  /** Tone chosen in the form. Empty or null uses the content type's default. */
+  tone?: string | null;
 }): Promise<SourceContentFields> {
   await requireAppCapability(input.applicationId, "edit");
   const grant = await requireAppCapability(input.applicationId, "content.generate");
@@ -29,11 +33,17 @@ export async function generateArticleDraft(input: {
     throw new UserFacingError(`Keep the brief under ${PROMPT_LIMIT} characters.`);
   }
 
-  const [types, languages, boilerplate] = await Promise.all([
+  const [types, languages, boilerplate, tone] = await Promise.all([
     listContentTypes(input.applicationId),
     listLanguages(),
     // Drafting still works without the standard passages.
     listActiveBoilerplate(input.applicationId).catch(() => []),
+    // Or without a tone, e.g. before migration 034.
+    resolveArticleTone({
+      applicationId: input.applicationId,
+      contentType: input.contentType,
+      tone: normalizeToneCode(input.tone ?? "") || null,
+    }).catch(() => null),
   ]);
   const contentType = types.find((type) => type.code === input.contentType)?.name ?? "article";
   const language =
@@ -47,6 +57,7 @@ export async function generateArticleDraft(input: {
       contentType,
       market: marketName(market),
       boilerplate,
+      toneLines: toneDraftingLines(tone, input.sourceLanguage, language),
     });
   } catch (error) {
     throw new UserFacingError(error instanceof Error ? error.message : "Drafting failed.");
